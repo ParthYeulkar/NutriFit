@@ -147,6 +147,33 @@ input::placeholder { color: #68776d; opacity: 1; }
 .manual-step-row { display: flex; gap: 7px; grid-column: 1 / -1; }
 .manual-step-row input { width: 100%; min-width: 0; height: 36px; border: 1px solid #e2e9e1; border-radius: 7px; padding: 0 9px; color: #263d30; font: inherit; font-size: 12px; }
 .step-status { min-height: 34px; color: #526259; font-size: 11px; line-height: 1.45; margin: 8px 0 0; }
+.leaderboard-privacy { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; background: linear-gradient(120deg, #e9f4ea, #f5f7ed); border-color: #dcebdd; }
+.privacy-mark, .leaderboard-state-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px; background: #dcecdf; color: #286d49; font-size: 23px; }
+.leaderboard-privacy h3 { margin: 0; color: #294a35; font: 700 16px Manrope, sans-serif; }
+.leaderboard-privacy p, .leaderboard-setup p { margin: 6px 0 0; color: #526259; font-size: 14px; }
+.leaderboard-setup { display: grid; justify-items: center; text-align: center; gap: 9px; padding: 32px; }
+.leaderboard-state-icon { width: 52px; height: 52px; font-size: 26px; }
+.leaderboard-setup h2, .leaderboard-board h2, .leaderboard-onboarding h2 { margin: 0; color: #293f32; font: 800 20px Manrope, sans-serif; }
+.leaderboard-setup p { max-width: 520px; line-height: 1.6; }
+.leaderboard-join-form { display: grid; gap: 11px; max-width: 540px; }
+.leaderboard-join-form > label:first-child { display: grid; gap: 7px; color: #43594b; font-size: 13px; font-weight: 700; }
+.leaderboard-join-form input[name=nickname] { min-height: 44px; border: 1px solid #dce7dc; border-radius: 8px; padding: 0 12px; color: #263d30; font-size: 15px; }
+.leaderboard-hint { margin: -5px 0 0; color: #526259; font-size: 12px; }
+.leaderboard-consent { display: flex; align-items: flex-start; gap: 9px; color: #405549; font-size: 13px; line-height: 1.5; }
+.leaderboard-consent input { margin-top: 3px; accent-color: #347e59; }
+.leaderboard-status { color: #526259; font-size: 13px; margin: 10px 0; }
+.leaderboard-status.error { color: #a13e3e; }
+.leaderboard-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.leaderboard-row { display: grid; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #e8eee7; border-radius: 10px; background: #fcfdfb; }
+.leaderboard-row.is-you { border-color: #8ebc96; background: #f0f7f0; }
+.leaderboard-rank { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #edf3ec; color: #355a40; font-weight: 800; }
+.leaderboard-name { color: #2d4235; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.leaderboard-name em { margin-left: 5px; color: #39734c; font-size: 11px; font-style: normal; }
+.leaderboard-row > strong { color: #294a35; font: 800 16px Manrope, sans-serif; white-space: nowrap; }
+.leaderboard-row > strong small { color: #526259; font: 600 12px 'DM Sans', sans-serif; }
+.leaderboard-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #e9eee8; margin-top: 15px; padding-top: 14px; color: #526259; font-size: 12px; }
+.leaderboard-footnote { color: #526259; font-size: 12px; line-height: 1.6; margin: 4px 2px 18px; }
+#leaderboard-onboarding[hidden], #leaderboard-board[hidden], #leaderboard-refresh[hidden] { display: none; }
 
 /* Cards lift gently on hover, with a visible keyboard focus treatment too. */
 .stat-card, .panel, .suggestion-card, .sidebar-tip, .hero-card {
@@ -174,6 +201,7 @@ input::placeholder { color: #68776d; opacity: 1; }
   .trend-chart { height: 210px; }
   .insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #page-dashboard > .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leaderboard-privacy { gap: 12px; }
 }
 @media (max-width: 440px) {
   .welcome-row h1, .page-title-row h1 { font-size: 29px; }
@@ -189,6 +217,11 @@ input::placeholder { color: #68776d; opacity: 1; }
   .title-actions button { flex: 1; }
   .quick-food-card { gap: 7px; padding: 9px; }
   .quick-food-meta small { font-size: 10px; }
+  .leaderboard-privacy { padding: 15px; }
+  .privacy-mark { width: 38px; height: 38px; flex-basis: 38px; }
+  .leaderboard-row { grid-template-columns: 34px minmax(0,1fr) auto; gap: 7px; padding: 10px; }
+  .leaderboard-row > strong { font-size: 13px; }
+  .leaderboard-account { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }

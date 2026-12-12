@@ -5,6 +5,7 @@
   let data = loadData();
   let toastTimer;
   let motionActive = false, motionBaseline = null, lastStepAt = 0, stepArmed = true, stepPersistTimer = null;
+  let supabaseClient = null, leaderboardUser = null, leaderboardProfile = null, remoteStepTimer = null;
 
   function loadData() {
     try { const saved = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...structuredClone(defaults), ...saved, settings: { ...defaults.settings, ...(saved.settings || {}) }, foods: saved.foods || [], favorites: saved.favorites || [], workouts: saved.workouts || [], measurements: saved.measurements || [], water: saved.water || {}, steps: saved.steps || {} }; }
@@ -24,14 +25,83 @@
   function newId() { return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `nf-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
   function currentSteps() { return Number(data.steps[localDay()]||0); }
   function updateStepView() { const goal=Number(data.settings.steps)||0; document.getElementById('steps-total').textContent=currentSteps().toLocaleString(); document.getElementById('step-goal').textContent=goal?goal.toLocaleString():'optional'; progressBar('step-progress',currentSteps(),goal); document.getElementById('step-start').disabled=motionActive; document.getElementById('step-stop').disabled=!motionActive; }
-  function persistStepData() { clearTimeout(stepPersistTimer); stepPersistTimer=null; localStorage.setItem(KEY,JSON.stringify(data)); }
+  function persistStepData() { clearTimeout(stepPersistTimer); stepPersistTimer=null; localStorage.setItem(KEY,JSON.stringify(data)); scheduleRemoteStepSync(); }
   function scheduleStepSave() { clearTimeout(stepPersistTimer); stepPersistTimer=setTimeout(persistStepData,1500); }
-  function recordSteps(amount) { if(!Number.isFinite(amount)||amount<=0)return; data.steps[localDay()]=currentSteps()+Math.floor(amount); updateStepView(); scheduleStepSave(); }
+  function recordSteps(amount) { if(!Number.isFinite(amount)||amount<=0)return; const next=currentSteps()+Math.floor(amount); if(next>100000){notify('Daily step total reached the 100,000 demo limit');return;} data.steps[localDay()]=next; updateStepView(); scheduleStepSave(); }
   function motionStep(event) { const clean=event.acceleration, raw=event.accelerationIncludingGravity, vector=clean&&[clean.x,clean.y,clean.z].every(Number.isFinite)?clean:raw; if(!vector||![vector.x,vector.y,vector.z].every(Number.isFinite))return; const magnitude=Math.hypot(vector.x,vector.y,vector.z), threshold=vector===clean?.75:1.15; if(motionBaseline===null)motionBaseline=magnitude; motionBaseline+=.08*(magnitude-motionBaseline); const movement=Math.abs(magnitude-motionBaseline),now=Date.now(); if(movement>threshold&&stepArmed&&now-lastStepAt>300){recordSteps(1);lastStepAt=now;stepArmed=false;}else if(movement<.35&&now-lastStepAt>180)stepArmed=true; }
   async function startStepSensor() { if(!window.isSecureContext){notify('Sensor access needs a secure website. Try GitHub Pages over HTTPS.');return;} if(!('DeviceMotionEvent' in window)){document.getElementById('step-status').textContent='This browser has no motion sensor access. Add steps manually.';notify('Motion sensing is unavailable here');return;} try{if(typeof DeviceMotionEvent.requestPermission==='function'){const permission=await DeviceMotionEvent.requestPermission();if(permission!=='granted'){document.getElementById('step-status').textContent='Motion permission was not granted. You can still add steps manually.';return;}}motionBaseline=null;stepArmed=true;motionActive=true;window.addEventListener('devicemotion',motionStep,{passive:true});document.getElementById('step-status').textContent='Sensor is on. Keep this page open in the foreground while walking.';updateStepView();notify('Step counter started');}catch{document.getElementById('step-status').textContent='Could not access the motion sensor. You can still add steps manually.';notify('Could not start the step sensor');} }
   function stopStepSensor(showMessage=true) { if(motionActive)window.removeEventListener('devicemotion',motionStep);motionActive=false;persistStepData();updateStepView();if(showMessage)document.getElementById('step-status').textContent='Sensor stopped. Today’s total is saved on this device.'; }
+  function leaderboardConfigured() {
+    const config=window.NUTRIFIT_SUPABASE||{};
+    return Boolean(config.url&&config.publishableKey);
+  }
+  function setLeaderboardMessage(message,isError=false) {
+    const el=document.getElementById('leaderboard-status');
+    if(el){el.textContent=message;el.classList.toggle('error',isError);}
+  }
+  function setLeaderboardJoinMessage(message,isError=false) {
+    const el=document.getElementById('leaderboard-join-status');
+    if(el){el.textContent=message;el.classList.toggle('error',isError);}
+  }
+  function weekStartLocal() {
+    const date=new Date();date.setHours(12,0,0,0);date.setDate(date.getDate()-(date.getDay()+6)%7);return localDay(date);
+  }
+  function weekLabel() {
+    const start=new Date(`${weekStartLocal()}T12:00:00`),end=new Date(start);end.setDate(end.getDate()+6);
+    return `${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
+  }
+  function showLeaderboardOnboarding(message='Join with a nickname to see this week’s scores.') {
+    document.getElementById('leaderboard-connection').hidden=true;document.getElementById('leaderboard-board').hidden=true;document.getElementById('leaderboard-onboarding').hidden=false;document.getElementById('leaderboard-refresh').hidden=true;document.getElementById('leaderboard-week-label').textContent=weekLabel();document.querySelector('#leaderboard-onboarding .panel-heading p').textContent=message;
+  }
+  async function initializeLeaderboard() {
+    if(!leaderboardConfigured()){document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='Shared scores are not connected yet. Follow the Supabase setup steps in the project README to enable this option.';return;}
+    if(!window.supabase?.createClient){document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='The leaderboard service did not load. Check your internet connection and refresh the page.';return;}
+    try {
+      if(!supabaseClient)supabaseClient=window.supabase.createClient(window.NUTRIFIT_SUPABASE.url,window.NUTRIFIT_SUPABASE.publishableKey);
+      const {data:sessionData,error}=await supabaseClient.auth.getSession();if(error)throw error;leaderboardUser=sessionData.session?.user||null;
+      if(leaderboardUser){const {data:profile,error:profileError}=await supabaseClient.from('leaderboard_profiles').select('display_name').eq('user_id',leaderboardUser.id).maybeSingle();if(profileError)throw profileError;if(profile){leaderboardProfile=profile;await syncWeeklySteps();await showLeaderboard();}else showLeaderboardOnboarding('Choose a nickname and opt in to join the weekly board.');}
+      else showLeaderboardOnboarding();
+    } catch { document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='Could not connect to the leaderboard. Check its setup and try again.'; }
+  }
+  async function prepareLeaderboard() {
+    if(!leaderboardConfigured()||!supabaseClient){await initializeLeaderboard();return;}
+    if(leaderboardUser&&leaderboardProfile){await showLeaderboard();return;}
+    showLeaderboardOnboarding();
+  }
+  async function joinLeaderboard(event) {
+    event.preventDefault();if(!supabaseClient){setLeaderboardMessage('The leaderboard service is not connected.',true);return;}
+    const form=event.currentTarget,nickname=String(new FormData(form).get('nickname')||'').trim();if(!form.elements.consent.checked)return;setLeaderboardJoinMessage('Joining…');
+    try {
+      if(!leaderboardUser){const {data,error}=await supabaseClient.auth.signInAnonymously();if(error)throw error;leaderboardUser=data.user;}
+      const {error}=await supabaseClient.from('leaderboard_profiles').insert({user_id:leaderboardUser.id,display_name:nickname});
+      if(error?.code==='23505')throw new Error('That nickname is taken. Try another one.');if(error)throw error;
+      leaderboardProfile={display_name:nickname};await syncWeeklySteps();await showLeaderboard();notify('You joined the weekly leaderboard');
+    } catch(error) { setLeaderboardJoinMessage(error.message==='That nickname is taken. Try another one.'?error.message:'Could not join. Check the nickname and leaderboard setup.',true); }
+  }
+  async function syncWeeklySteps() {
+    if(!supabaseClient||!leaderboardUser||!leaderboardProfile)return;
+    const start=weekStartLocal(),end=new Date(`${start}T12:00:00`);end.setDate(end.getDate()+7);const endKey=localDay(end);
+    const rows=Object.entries(data.steps).filter(([date,count])=>date>=start&&date<endKey&&Number(count)>0).map(([step_date,count])=>({user_id:leaderboardUser.id,step_date,step_count:Math.min(100000,Math.floor(Number(count))),updated_at:new Date().toISOString()}));
+    if(!rows.length)return;const {error}=await supabaseClient.from('step_entries').upsert(rows,{onConflict:'user_id,step_date'});if(error)throw error;
+  }
+  function scheduleRemoteStepSync() {
+    if(!leaderboardUser||!leaderboardProfile)return;clearTimeout(remoteStepTimer);remoteStepTimer=setTimeout(()=>{syncWeeklySteps().then(()=>{if(document.getElementById('page-leaderboard').classList.contains('active'))refreshLeaderboard();}).catch(()=>setLeaderboardMessage('Your steps are saved here, but could not sync yet.',true));},5000);
+  }
+  async function showLeaderboard() {
+    document.getElementById('leaderboard-connection').hidden=true;document.getElementById('leaderboard-onboarding').hidden=true;document.getElementById('leaderboard-board').hidden=false;document.getElementById('leaderboard-refresh').hidden=false;document.getElementById('leaderboard-week-label').textContent=weekLabel();document.getElementById('leaderboard-current-user').textContent=`Joined as ${leaderboardProfile.display_name}`;await refreshLeaderboard();
+  }
+  async function refreshLeaderboard() {
+    if(!supabaseClient||!leaderboardUser){showLeaderboardOnboarding();return;}setLeaderboardMessage('Loading this week’s scores…');document.getElementById('leaderboard-list').innerHTML='';
+    try { const {data:rows,error}=await supabaseClient.rpc('get_weekly_leaderboard',{week_start:weekStartLocal()});if(error)throw error;const list=document.getElementById('leaderboard-list');if(!rows?.length){setLeaderboardMessage('No step scores yet this week. Your steps will appear after you log some.');return;}list.innerHTML=rows.map(row=>`<li class="leaderboard-row ${row.is_you?'is-you':''}"><span class="leaderboard-rank">${row.place}</span><span class="leaderboard-name">${esc(row.display_name)}${row.is_you?' <em>You</em>':''}</span><strong>${Number(row.step_total).toLocaleString()} <small>steps</small></strong></li>`).join('');setLeaderboardMessage('Scores update as members sync their step logs.'); }
+    catch { setLeaderboardMessage('Could not load scores. Try refresh or check the database setup.',true); }
+  }
+  async function leaveLeaderboard() {
+    if(!leaderboardUser||!supabaseClient||!confirm('Leave the leaderboard? Your nickname and synced step scores will be removed.'))return;
+    try { if(motionActive){window.removeEventListener('devicemotion',motionStep);motionActive=false;updateStepView();}clearTimeout(stepPersistTimer);stepPersistTimer=null;localStorage.setItem(KEY,JSON.stringify(data));clearTimeout(remoteStepTimer);remoteStepTimer=null;const {error:stepsError}=await supabaseClient.from('step_entries').delete().eq('user_id',leaderboardUser.id);if(stepsError)throw stepsError;const {error:profileError}=await supabaseClient.from('leaderboard_profiles').delete().eq('user_id',leaderboardUser.id);if(profileError)throw profileError;leaderboardProfile=null;const {error:signOutError}=await supabaseClient.auth.signOut();if(signOutError)throw signOutError;leaderboardUser=null;showLeaderboardOnboarding('You left the board. Your local NutriFit step history is unchanged.');notify('You left the leaderboard'); }
+    catch { setLeaderboardMessage('Could not leave the leaderboard. Try again.',true); }
+  }
   function notify(message) { const el=document.getElementById('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500); }
-  function go(page) { document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${page}`)); document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page)); const labels={dashboard:'Dashboard',food:'Food diary',workouts:'Workouts',progress:'Progress',goals:'Goals'}; document.getElementById('page-label').textContent=labels[page]||'Dashboard'; document.getElementById('sidebar').classList.remove('open'); if(page==='progress') renderCharts(); }
+  function go(page) { document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${page}`)); document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page)); const labels={dashboard:'Dashboard',food:'Food diary',workouts:'Workouts',progress:'Progress',goals:'Goals',leaderboard:'Leaderboard'}; document.getElementById('page-label').textContent=labels[page]||'Dashboard'; document.getElementById('sidebar').classList.remove('open'); if(page==='progress') renderCharts(); if(page==='leaderboard')void prepareLeaderboard(); }
   function updateHeader() { const now=new Date(); document.getElementById('top-date').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}); document.getElementById('today-short').textContent=now.toLocaleDateString(undefined,{month:'short',day:'numeric'}); document.getElementById('welcome-date').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).toUpperCase(); document.getElementById('food-date-label').textContent=prettyDate(localDay(),{weekday:'long',month:'long',day:'numeric'}); document.querySelector('.profile strong').textContent=data.settings.name||'Your profile'; }
   function progressBar(id,value,goal) { document.getElementById(id).style.width=`${Math.min(100,goal?value/goal*100:0)}%`; }
   function render() {
@@ -87,6 +157,10 @@
   });
   document.getElementById('step-start').addEventListener('click',()=>{void startStepSensor();});
   document.getElementById('step-stop').addEventListener('click',()=>stopStepSensor());
+  document.getElementById('leaderboard-join-form').addEventListener('submit',joinLeaderboard);
+  document.getElementById('leaderboard-refresh').addEventListener('click',refreshLeaderboard);
+  document.getElementById('leaderboard-retry').addEventListener('click',()=>{supabaseClient=null;void initializeLeaderboard();});
+  document.getElementById('leaderboard-leave').addEventListener('click',leaveLeaderboard);
   document.getElementById('manual-step-add').addEventListener('click',()=>{const input=document.getElementById('manual-step-input'),amount=Number(input.value);if(!Number.isInteger(amount)||amount<1){notify('Enter a positive whole number of steps');return;}recordSteps(amount);input.value='';notify(`${amount.toLocaleString()} steps added`);});
   document.getElementById('manual-step-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('manual-step-add').click();}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&motionActive)stopStepSensor();});
@@ -104,5 +178,5 @@
   document.getElementById('import-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||!Array.isArray(imported.foods)||!Array.isArray(imported.workouts)||!Array.isArray(imported.measurements)||typeof imported.water!=='object')throw new Error('invalid backup');if(!confirm('Restore this backup? It will replace the data currently saved in this browser.'))return;data={...structuredClone(defaults),...imported,settings:{...defaults.settings,...(imported.settings||{})},favorites:Array.isArray(imported.favorites)?imported.favorites:[],foods:imported.foods,workouts:imported.workouts,measurements:imported.measurements,water:imported.water||{}};save();notify('Backup restored');}catch{notify('That backup file could not be read');}finally{e.target.value='';}});
   document.getElementById('reset-data').addEventListener('click',()=>{if(confirm('Clear all NutriFit data saved in this browser? This cannot be undone.')){stopStepSensor(false);data=structuredClone(defaults);save();notify('All local data cleared');}});
   window.addEventListener('hashchange',()=>{const page=location.hash.replace('#','');if(['dashboard','food','workouts','progress','goals'].includes(page))go(page);});
-  render(); if(location.hash)go(location.hash.slice(1));
+  render(); void initializeLeaderboard(); if(location.hash)go(location.hash.slice(1));
 })();
