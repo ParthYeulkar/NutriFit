@@ -6,6 +6,7 @@ A beginner-friendly nutrition and fitness tracker that runs as a website on GitH
 
 - Food diary with manual food entry, Open Food Facts search, favorites, recent foods, and copy-yesterday logging
 - Daily calorie, protein, carbohydrate, fat, and water summaries
+- Phone motion-sensor step counter where supported, with manual step entry as a fallback
 - Workout and exercise logging with a three-session starter plan
 - Weight and waist measurements with progress charts
 - Editable daily targets, food logging streaks, meal suggestions, and reports
@@ -30,3 +31,5 @@ No paid domain or Python server is needed for this static website.
 This demo stores entries in browser storage on the current device. It has no user accounts or cloud sync, so entries do not automatically appear on other devices. Use **Download my data** to save a backup.
 
 Open Food Facts values are crowdsourced estimates, usually shown per 100 g. Check package information where accuracy matters. This student project is for habit tracking and is not medical advice.
+
+The step counter requests motion access when you press **Start sensor**. Browser support varies. Sensor counts are estimates, only update while the page remains open in the foreground, and can be corrected with manual entry.

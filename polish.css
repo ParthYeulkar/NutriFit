@@ -139,6 +139,14 @@ input::placeholder { color: #68776d; opacity: 1; }
 .insight-item strong { color: #2e573d; font: 800 20px Manrope, sans-serif; }
 .insight-item span { color: #53645a; font-size: 12px; margin-top: 3px; }
 .plan-note { color: #53645a; font-size: 13px; margin: -6px 0 12px; }
+.green-fill { background: var(--green); }
+#page-dashboard > .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.step-controls { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 8px; margin-top: 10px; }
+.step-controls > button { justify-self: start; }
+.step-controls button:disabled { opacity: .48; cursor: not-allowed; }
+.manual-step-row { display: flex; gap: 7px; grid-column: 1 / -1; }
+.manual-step-row input { width: 100%; min-width: 0; height: 36px; border: 1px solid #e2e9e1; border-radius: 7px; padding: 0 9px; color: #263d30; font: inherit; font-size: 12px; }
+.step-status { min-height: 34px; color: #526259; font-size: 11px; line-height: 1.45; margin: 8px 0 0; }
 
 /* Cards lift gently on hover, with a visible keyboard focus treatment too. */
 .stat-card, .panel, .suggestion-card, .sidebar-tip, .hero-card {
@@ -165,6 +173,7 @@ input::placeholder { color: #68776d; opacity: 1; }
   .hero-copy p { max-width: 230px; }
   .trend-chart { height: 210px; }
   .insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #page-dashboard > .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 440px) {
   .welcome-row h1, .page-title-row h1 { font-size: 29px; }
@@ -175,6 +184,7 @@ input::placeholder { color: #68776d; opacity: 1; }
   .panel { padding: 18px 16px; }
   .stat-card { padding: 15px; }
   .main-area footer { font-size: 11px; }
+  #page-dashboard > .stats-grid { grid-template-columns: 1fr; }
   .title-actions { width: 100%; margin-top: 12px; }
   .title-actions button { flex: 1; }
   .quick-food-card { gap: 7px; padding: 9px; }
