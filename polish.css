@@ -35,6 +35,8 @@ body {
 .breadcrumb strong { color: #263b30; }
 .topbar-right { color: #526259; font-size: 13px; }
 .date-pill { color: #344c3c; font-size: 13px; padding: 9px 12px; }
+.theme-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #dce7dc; border-radius: 11px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #594b85; font-size: 21px; line-height: 1; box-shadow: 0 3px 10px rgba(47, 57, 49, .06); }
+.theme-button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(47, 57, 49, .12); }
 
 .page-wrap { padding-top: 38px; }
 .eyebrow { color: #4f745a; font-size: 12px; letter-spacing: 1.5px; }
@@ -185,7 +187,7 @@ input::placeholder { color: #68776d; opacity: 1; }
   box-shadow: 0 16px 34px rgba(37, 69, 47, .12);
 }
 .hero-card:hover { transform: translateY(-3px); box-shadow: 0 15px 32px rgba(37, 69, 47, .1); }
-.nav-item, .primary-button, .outline-button, .date-pill, .water-undo, .text-button, .icon-button {
+.nav-item, .primary-button, .outline-button, .date-pill, .theme-button, .water-undo, .text-button, .icon-button {
   transition: transform .18s ease, color .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 .nav-item:hover { transform: translateX(3px); }
@@ -243,19 +245,12 @@ input::placeholder { color: #68776d; opacity: 1; }
 .progress-fill.green-fill { background: linear-gradient(90deg, #72b283, #4b956d); }
 .hero-card { background: linear-gradient(115deg, #e4f2e7 0%, #efe9fa 58%, #fff0df 100%); border-color: #e4e0ee; }
 .goal-banner { background: linear-gradient(110deg, #e9f5eb, #f2edfb 65%, #fff1e7); }
-.theme-toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 13px 14px; margin-top: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-.theme-toggle-row > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.theme-toggle-row > span:nth-of-type(1) { display: grid; gap: 2px; flex: 1; }
-.theme-toggle-row strong { color: var(--ink); font-size: 14px; }
-.theme-toggle-row small { color: var(--muted); font-size: 12px; }
-.theme-switch { width: 42px; height: 24px; border-radius: 999px; background: #bdc8be; padding: 3px; transition: background .2s ease; }
-.theme-switch::after { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 4px #0002; transition: transform .2s ease; }
-.theme-toggle-row > input:checked + span + .theme-switch { background: #8268bd; }
-.theme-toggle-row > input:checked + span + .theme-switch::after { transform: translateX(18px); }
-.theme-toggle-row > input:focus-visible + span + .theme-switch { outline: 3px solid #e3a56d; outline-offset: 3px; }
+@media (max-width: 760px) { .topbar-right { gap: 7px; } .theme-button { width: 35px; height: 35px; } }
 
 body.dark-mode { color-scheme: dark; --ink: #e8eee9; --muted: #b3c0b7; --line: #34463b; --paper: #1e2b24; --bg: #121b16; --green: #7fc69a; --green-dark: #a1d7b1; --mint: #26392e; --shadow: 0 12px 30px rgba(0,0,0,.22); background: radial-gradient(ellipse at 85% 0%, #26372d 0, transparent 36%), var(--bg); }
 body.dark-mode .sidebar, body.dark-mode .topbar { background: rgba(27, 40, 32, .97); border-color: var(--line); }
+body.dark-mode .theme-button { color: #f2e8b7; background: linear-gradient(145deg, #3b3453, #3d302c); border-color: #5a4d70; }
+body.dark-mode .theme-button:hover { box-shadow: 0 5px 14px rgba(0,0,0,.28); }
 body.dark-mode .brand, body.dark-mode .breadcrumb strong, body.dark-mode .welcome-row h1, body.dark-mode .page-title-row h1,
 body.dark-mode .stat-value strong, body.dark-mode .panel-heading h3, body.dark-mode .suggestions h3, body.dark-mode .meal-meta strong,
 body.dark-mode .entry-info strong, body.dark-mode .entry-nutrients strong, body.dark-mode .goal-card h3,
@@ -297,8 +292,5 @@ body.dark-mode .stat-icon.mint { background: #2b4732; color: #a8ddb3; }
 body.dark-mode .toast { background: #e6eee7; color: #1f3327; }
 body.dark-mode .profile-dialog, body.dark-mode dialog { color: var(--ink); background: var(--paper); border-color: var(--line); }
 body.dark-mode dialog::backdrop { background: rgba(3, 10, 6, .72); }
-body.dark-mode .theme-toggle-row { background: #17221b; border-color: #46594b; }
-body.dark-mode .theme-toggle-row strong { color: #edf4ee; }
-body.dark-mode .theme-toggle-row small { color: #b9c7bd; }
 body.dark-mode .js-plotly-plot .xtick text, body.dark-mode .js-plotly-plot .ytick text,
 body.dark-mode .js-plotly-plot .legendtext, body.dark-mode .js-plotly-plot .annotation-text { fill: #d0d9d3 !important; }

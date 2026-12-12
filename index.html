@@ -33,7 +33,7 @@
       <div class="profile"><div class="avatar">Y</div><div><strong>Your profile</strong><small>Personal tracker</small></div><button class="icon-button" id="settings-button" aria-label="Edit profile">⚙</button></div>
     </aside>
     <main class="main-area">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumb">Pages <span>/</span> <strong id="page-label">Dashboard</strong></div><div class="topbar-right"><span class="today-label" id="top-date"></span><button class="date-pill" id="date-pill">◷ <span id="today-short"></span></button></div></header>
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumb">Pages <span>/</span> <strong id="page-label">Dashboard</strong></div><div class="topbar-right"><span class="today-label" id="top-date"></span><button class="theme-button" id="theme-toggle-button" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button><button class="date-pill" id="date-pill">◷ <span id="today-short"></span></button></div></header>
       <div class="page-wrap">
         <section class="page active" id="page-dashboard">
           <div class="welcome-row"><div><p class="eyebrow" id="welcome-date">YOUR DAILY CHECK-IN</p><h1>Make today <span>count.</span></h1><p class="subheading">A little progress each day adds up to big results.</p></div><button class="primary-button" data-action="add-food">＋ Log a meal</button></div>
@@ -65,6 +65,6 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <dialog id="profile-dialog"><form method="dialog" class="dialog-content"><button class="dialog-close" aria-label="Close">×</button><p class="eyebrow">PERSONALISE</p><h2>Profile & appearance</h2><label>Your name<input id="profile-name" maxlength="30" placeholder="What should we call you?"></label><label class="theme-toggle-row"><input id="theme-toggle" type="checkbox"><span><strong>Dark mode</strong><small>Use a softer, darker color theme.</small></span><span class="theme-switch" aria-hidden="true"></span></label><p class="search-note">Your tracker data stays in this browser. This demo has no account or cloud sync.</p><div class="dialog-actions"><button class="outline-button">Cancel</button><button class="primary-button" id="save-profile" value="save">Save name</button></div></form></dialog>
+  <dialog id="profile-dialog"><form method="dialog" class="dialog-content"><button class="dialog-close" aria-label="Close">×</button><p class="eyebrow">PERSONALISE</p><h2>Profile settings</h2><label>Your name<input id="profile-name" maxlength="30" placeholder="What should we call you?"></label><p class="search-note">Your tracker data stays in this browser. This demo has no account or cloud sync.</p><div class="dialog-actions"><button class="outline-button">Cancel</button><button class="primary-button" id="save-profile" value="save">Save name</button></div></form></dialog>
 </body>
 </html>
