@@ -1,5 +1,15 @@
 # NutriFit
 
+## Browser website (GitHub Pages)
+
+This repository also includes a browser-based NutriFit tracker in `index.html`. It can run as a website on GitHub Pages without a Python server.
+
+To publish it, open **Settings → Pages**, select **Deploy from a branch**, then choose **main** and **/(root)**. The browser demo uses Open Food Facts for food search and Plotly for charts. It saves entries in the current browser on the current device; it does not have accounts or cloud sync.
+
+The iPhone app documentation continues below.
+
+---
+
 A fitness and nutrition tracker for iPhone and iPad, built with SwiftUI, SwiftData and Swift Charts. No third-party dependencies, no account, no server.
 
 ## Features
