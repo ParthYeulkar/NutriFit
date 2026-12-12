@@ -226,3 +226,79 @@ input::placeholder { color: #68776d; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* A brighter mix of garden green, lilac, coral, and sky blue. */
+:root { --green: #3d8b68; --green-dark: #28644b; --purple: #8b70c7; --coral: #e98972; --sky: #62a9c3; }
+.stat-card:nth-child(1) { border-top: 3px solid #e99072; }
+.stat-card:nth-child(2) { border-top: 3px solid #9a83d0; }
+.stat-card:nth-child(3) { border-top: 3px solid #69acc5; }
+.stat-card:nth-child(4) { border-top: 3px solid #65a77c; }
+.stat-icon.peach { background: #fff0e9; color: #bd6349; }
+.stat-icon.lilac { background: #f0ebfb; color: #765bb6; }
+.stat-icon.blue { background: #e8f5fa; color: #397f9a; }
+.stat-icon.mint { background: #e8f5eb; color: #347b4d; }
+.progress-fill.orange { background: linear-gradient(90deg, #eea06c, #e98270); }
+.progress-fill.purple { background: linear-gradient(90deg, #a18bd6, #8069bd); }
+.progress-fill.blue-fill { background: linear-gradient(90deg, #7fc1d4, #5898bd); }
+.progress-fill.green-fill { background: linear-gradient(90deg, #72b283, #4b956d); }
+.hero-card { background: linear-gradient(115deg, #e4f2e7 0%, #efe9fa 58%, #fff0df 100%); border-color: #e4e0ee; }
+.goal-banner { background: linear-gradient(110deg, #e9f5eb, #f2edfb 65%, #fff1e7); }
+.theme-toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 13px 14px; margin-top: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.theme-toggle-row > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.theme-toggle-row > span:nth-of-type(1) { display: grid; gap: 2px; flex: 1; }
+.theme-toggle-row strong { color: var(--ink); font-size: 14px; }
+.theme-toggle-row small { color: var(--muted); font-size: 12px; }
+.theme-switch { width: 42px; height: 24px; border-radius: 999px; background: #bdc8be; padding: 3px; transition: background .2s ease; }
+.theme-switch::after { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 4px #0002; transition: transform .2s ease; }
+.theme-toggle-row > input:checked + span + .theme-switch { background: #8268bd; }
+.theme-toggle-row > input:checked + span + .theme-switch::after { transform: translateX(18px); }
+.theme-toggle-row > input:focus-visible + span + .theme-switch { outline: 3px solid #e3a56d; outline-offset: 3px; }
+
+body.dark-mode { color-scheme: dark; --ink: #e8eee9; --muted: #b3c0b7; --line: #34463b; --paper: #1e2b24; --bg: #121b16; --green: #7fc69a; --green-dark: #a1d7b1; --mint: #26392e; --shadow: 0 12px 30px rgba(0,0,0,.22); background: radial-gradient(ellipse at 85% 0%, #26372d 0, transparent 36%), var(--bg); }
+body.dark-mode .sidebar, body.dark-mode .topbar { background: rgba(27, 40, 32, .97); border-color: var(--line); }
+body.dark-mode .brand, body.dark-mode .breadcrumb strong, body.dark-mode .welcome-row h1, body.dark-mode .page-title-row h1,
+body.dark-mode .stat-value strong, body.dark-mode .panel-heading h3, body.dark-mode .suggestions h3, body.dark-mode .meal-meta strong,
+body.dark-mode .entry-info strong, body.dark-mode .entry-nutrients strong, body.dark-mode .goal-card h3,
+body.dark-mode .manual-entry h4, body.dark-mode .dialog-content h2, body.dark-mode .leaderboard-setup h2,
+body.dark-mode .leaderboard-board h2, body.dark-mode .leaderboard-onboarding h2 { color: #edf4ee; }
+body.dark-mode .brand-light, body.dark-mode .nav-label, body.dark-mode .nav-item, body.dark-mode .breadcrumb,
+body.dark-mode .breadcrumb span, body.dark-mode .topbar-right, body.dark-mode .date-pill, body.dark-mode .subheading,
+body.dark-mode .section-heading p, body.dark-mode .panel-heading p, body.dark-mode .stat-top, body.dark-mode .stat-value > span,
+body.dark-mode .stat-foot, body.dark-mode .macro-legend > div, body.dark-mode .meal-meta small, body.dark-mode .meal-kcal,
+body.dark-mode .empty-state, body.dark-mode .search-note, body.dark-mode .food-form label, body.dark-mode .workout-form label,
+body.dark-mode .measurement-form label, body.dark-mode .dialog-content label, body.dark-mode .goal-form span,
+body.dark-mode .goal-card > p, body.dark-mode .streak-number span, body.dark-mode .plan-note, body.dark-mode .main-area footer,
+body.dark-mode .profile small, body.dark-mode .sidebar-tip p, body.dark-mode .sidebar-tip strong { color: #b9c7bd; }
+body.dark-mode .nav-item:hover, body.dark-mode .nav-item.active { background: #2b4033; color: #b4e2c0; }
+body.dark-mode .sidebar-tip, body.dark-mode .insight-item, body.dark-mode .quick-food-card, body.dark-mode .suggestion-card,
+body.dark-mode .leaderboard-row, body.dark-mode .goal-banner, body.dark-mode .leaderboard-privacy { background: #24342a; border-color: #3b5042; }
+body.dark-mode .hero-card { background: linear-gradient(115deg, #284235 0%, #39334d 60%, #4a392f 100%); border-color: #455346; }
+body.dark-mode .hero-kicker, body.dark-mode .hero-copy h2, body.dark-mode .hero-copy p, body.dark-mode .hero-button,
+body.dark-mode .hero-badge, body.dark-mode .goal-banner, body.dark-mode .goal-banner p { color: #e2eee4; }
+body.dark-mode .panel, body.dark-mode .stat-card { background: #1e2b24; border-color: #34463b; box-shadow: 0 8px 26px rgba(0,0,0,.14); }
+body.dark-mode input, body.dark-mode select, body.dark-mode textarea, body.dark-mode .manual-step-row input,
+body.dark-mode .search-row input, body.dark-mode .food-form input, body.dark-mode .food-form select,
+body.dark-mode .workout-form input, body.dark-mode .measurement-form input, body.dark-mode .goal-form input,
+body.dark-mode .dialog-content input, body.dark-mode .leaderboard-join-form input[name=nickname] { color: #edf4ee; background: #17221b; border-color: #46594b; }
+body.dark-mode input::placeholder { color: #9aa99e; }
+body.dark-mode .today-chip { background: #2b4033; color: #c3e8cb; }
+body.dark-mode .insight-item strong, body.dark-mode .quick-food-meta strong, body.dark-mode .suggestion-card strong,
+body.dark-mode .leaderboard-name, body.dark-mode .leaderboard-row > strong, body.dark-mode .leaderboard-rank { color: #e0eee2; }
+body.dark-mode .leaderboard-row.is-you { background: #2a4132; border-color: #648b6b; }
+body.dark-mode .leaderboard-privacy h3, body.dark-mode .leaderboard-privacy p, body.dark-mode .leaderboard-setup p,
+body.dark-mode .leaderboard-footnote, body.dark-mode .leaderboard-status { color: #c0cdc3; }
+body.dark-mode .privacy-mark, body.dark-mode .leaderboard-state-icon { color: #d5eedb; background: #375340; }
+body.dark-mode .water-add, body.dark-mode .water-undo, body.dark-mode .text-button, body.dark-mode .quick-add-button { color: #b5e2c0; }
+body.dark-mode .quick-add-button { background: #304936; }
+body.dark-mode .stat-icon.peach { background: #50392f; color: #ffb89d; }
+body.dark-mode .stat-icon.lilac { background: #3c3452; color: #c6b3f3; }
+body.dark-mode .stat-icon.blue { background: #29424c; color: #9cd8ea; }
+body.dark-mode .stat-icon.mint { background: #2b4732; color: #a8ddb3; }
+body.dark-mode .toast { background: #e6eee7; color: #1f3327; }
+body.dark-mode .profile-dialog, body.dark-mode dialog { color: var(--ink); background: var(--paper); border-color: var(--line); }
+body.dark-mode dialog::backdrop { background: rgba(3, 10, 6, .72); }
+body.dark-mode .theme-toggle-row { background: #17221b; border-color: #46594b; }
+body.dark-mode .theme-toggle-row strong { color: #edf4ee; }
+body.dark-mode .theme-toggle-row small { color: #b9c7bd; }
+body.dark-mode .js-plotly-plot .xtick text, body.dark-mode .js-plotly-plot .ytick text,
+body.dark-mode .js-plotly-plot .legendtext, body.dark-mode .js-plotly-plot .annotation-text { fill: #d0d9d3 !important; }
