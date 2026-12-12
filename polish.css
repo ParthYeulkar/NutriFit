@@ -35,8 +35,11 @@ body {
 .breadcrumb strong { color: #263b30; }
 .topbar-right { color: #526259; font-size: 13px; }
 .date-pill { color: #344c3c; font-size: 13px; padding: 9px 12px; }
-.theme-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #dce7dc; border-radius: 11px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #594b85; font-size: 21px; line-height: 1; box-shadow: 0 3px 10px rgba(47, 57, 49, .06); }
+.theme-button { min-width: 96px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid #dce2ee; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #594b85; font-size: 14px; font-weight: 700; line-height: 1; box-shadow: 0 4px 12px rgba(47, 57, 49, .09); }
+.theme-icon { font-size: 20px; }
 .theme-button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(47, 57, 49, .12); }
+.icon-button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #dce7dc; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #526259; font-size: 20px; cursor: pointer; }
+.icon-button:hover { color: #584b84; border-color: #c9bcdf; background: #f1ecfb; }
 
 .page-wrap { padding-top: 38px; }
 .eyebrow { color: #4f745a; font-size: 12px; letter-spacing: 1.5px; }
@@ -245,11 +248,11 @@ input::placeholder { color: #68776d; opacity: 1; }
 .progress-fill.green-fill { background: linear-gradient(90deg, #72b283, #4b956d); }
 .hero-card { background: linear-gradient(115deg, #e4f2e7 0%, #efe9fa 58%, #fff0df 100%); border-color: #e4e0ee; }
 .goal-banner { background: linear-gradient(110deg, #e9f5eb, #f2edfb 65%, #fff1e7); }
-@media (max-width: 760px) { .topbar-right { gap: 7px; } .theme-button { width: 35px; height: 35px; } }
+@media (max-width: 760px) { .topbar-right { gap: 7px; } .theme-button { min-width: 88px; height: 40px; padding: 0 11px; } .icon-button { min-width: 44px; min-height: 44px; } }
 
 body.dark-mode { color-scheme: dark; --ink: #e8eee9; --muted: #b3c0b7; --line: #34463b; --paper: #1e2b24; --bg: #121b16; --green: #7fc69a; --green-dark: #a1d7b1; --mint: #26392e; --shadow: 0 12px 30px rgba(0,0,0,.22); background: radial-gradient(ellipse at 85% 0%, #26372d 0, transparent 36%), var(--bg); }
 body.dark-mode .sidebar, body.dark-mode .topbar { background: rgba(27, 40, 32, .97); border-color: var(--line); }
-body.dark-mode .theme-button { color: #f2e8b7; background: linear-gradient(145deg, #3b3453, #3d302c); border-color: #5a4d70; }
+body.dark-mode .theme-button, body.dark-mode .icon-button { color: #f2e8b7; background: linear-gradient(145deg, #3b3453, #3d302c); border-color: #5a4d70; }
 body.dark-mode .theme-button:hover { box-shadow: 0 5px 14px rgba(0,0,0,.28); }
 body.dark-mode .brand, body.dark-mode .breadcrumb strong, body.dark-mode .welcome-row h1, body.dark-mode .page-title-row h1,
 body.dark-mode .stat-value strong, body.dark-mode .panel-heading h3, body.dark-mode .suggestions h3, body.dark-mode .meal-meta strong,
