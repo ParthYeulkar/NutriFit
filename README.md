@@ -4,13 +4,13 @@ A beginner-friendly nutrition and fitness tracker that runs as a website on GitH
 
 ## Features
 
-- Food diary with manual food entry and Open Food Facts search
+- Food diary with manual food entry, Open Food Facts search, favorites, recent foods, and copy-yesterday logging
 - Daily calorie, protein, carbohydrate, fat, and water summaries
-- Workout and exercise logging with simple starter activity ideas
+- Workout and exercise logging with a three-session starter plan
 - Weight and waist measurements with progress charts
 - Editable daily targets, food logging streaks, meal suggestions, and reports
 - Responsive layout for phones, tablets, and computers
-- Downloadable JSON backup of your entries
+- Weekly activity summary plus downloadable and restorable JSON backups
 
 ## Run the website
 

@@ -117,6 +117,29 @@ input::placeholder { color: #68776d; opacity: 1; }
 .dialog-content h2 { color: #263d30; font-size: 24px; }
 .dialog-close { color: #526259; }
 
+.title-actions { display: flex; align-items: center; gap: 10px; }
+.quick-food-list { display: grid; gap: 16px; }
+.quick-food-group { display: grid; gap: 8px; }
+.quick-food-group h4 { margin: 0; color: #43594b; font-size: 13px; }
+.quick-food-card { display: flex; align-items: center; gap: 12px; border: 1px solid #e6ede4; background: #fbfdf9; border-radius: 10px; padding: 11px 12px; }
+.quick-food-meta { flex: 1; min-width: 0; }
+.quick-food-meta strong, .quick-food-meta small { display: block; }
+.quick-food-meta strong { color: #293f32; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-food-meta small { color: #526259; font-size: 11px; margin-top: 3px; }
+.quick-add-button { border: 0; border-radius: 7px; background: #e7f2e8; color: #286d49; padding: 8px 11px; font-size: 12px; font-weight: 700; }
+.quick-add-button:hover { background: #d8eadb; }
+.quick-remove, .favorite-toggle, .search-favorite { border: 0; background: transparent; color: #87948b; font-size: 20px; line-height: 1; padding: 6px; }
+.quick-remove, .favorite-toggle.saved, .search-favorite:hover { color: #c18b34; }
+.favorite-toggle { flex: 0 0 34px; }
+.search-favorite { font-size: 22px; }
+.weekly-insight { margin: 0 0 16px; }
+.insight-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.insight-item { border-radius: 10px; background: #f4f8f2; padding: 13px 14px; }
+.insight-item strong, .insight-item span { display: block; }
+.insight-item strong { color: #2e573d; font: 800 20px Manrope, sans-serif; }
+.insight-item span { color: #53645a; font-size: 12px; margin-top: 3px; }
+.plan-note { color: #53645a; font-size: 13px; margin: -6px 0 12px; }
+
 /* Cards lift gently on hover, with a visible keyboard focus treatment too. */
 .stat-card, .panel, .suggestion-card, .sidebar-tip, .hero-card {
   transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
@@ -141,6 +164,7 @@ input::placeholder { color: #68776d; opacity: 1; }
   .hero-copy h2 { font-size: 25px; }
   .hero-copy p { max-width: 230px; }
   .trend-chart { height: 210px; }
+  .insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 440px) {
   .welcome-row h1, .page-title-row h1 { font-size: 29px; }
@@ -151,6 +175,10 @@ input::placeholder { color: #68776d; opacity: 1; }
   .panel { padding: 18px 16px; }
   .stat-card { padding: 15px; }
   .main-area footer { font-size: 11px; }
+  .title-actions { width: 100%; margin-top: 12px; }
+  .title-actions button { flex: 1; }
+  .quick-food-card { gap: 7px; padding: 9px; }
+  .quick-food-meta small { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
