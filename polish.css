@@ -33,12 +33,13 @@ body {
 .breadcrumb { color: #5c6c61; font-size: 14px; }
 .breadcrumb span { color: #718075; }
 .breadcrumb strong { color: #263b30; }
-.topbar-right { color: #526259; font-size: 13px; }
+.topbar-right { position: relative; z-index: 20; color: #526259; font-size: 13px; }
 .date-pill { color: #344c3c; font-size: 13px; padding: 9px 12px; }
-.theme-button { min-width: 96px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid #dce2ee; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #594b85; font-size: 14px; font-weight: 700; line-height: 1; box-shadow: 0 4px 12px rgba(47, 57, 49, .09); }
+.theme-button { position: relative; z-index: 21; min-width: 96px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid #dce2ee; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #594b85; font-size: 14px; font-weight: 700; line-height: 1; box-shadow: 0 4px 12px rgba(47, 57, 49, .09); pointer-events: auto; }
 .theme-icon { font-size: 20px; }
 .theme-button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(47, 57, 49, .12); }
-.icon-button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #dce7dc; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #526259; font-size: 20px; cursor: pointer; }
+.profile { position: relative; z-index: 11; }
+.icon-button { position: relative; z-index: 12; min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #dce7dc; border-radius: 12px; background: linear-gradient(145deg, #f1ecfb, #fff1e6); color: #526259; font-size: 20px; cursor: pointer; pointer-events: auto; }
 .icon-button:hover { color: #584b84; border-color: #c9bcdf; background: #f1ecfb; }
 
 .page-wrap { padding-top: 38px; }

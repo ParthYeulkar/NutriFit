@@ -7,10 +7,11 @@
   let toastTimer;
   let motionActive = false, motionBaseline = null, lastStepAt = 0, stepArmed = true, stepPersistTimer = null;
   let supabaseClient = null, leaderboardUser = null, leaderboardProfile = null, remoteStepTimer = null;
-  const darkModeSaved = localStorage.getItem(THEME_KEY) === 'dark';
+  let darkModeSaved = false;
+  try { darkModeSaved = localStorage.getItem(THEME_KEY) === 'dark'; } catch {}
   document.body.classList.toggle('dark-mode', darkModeSaved);
   function syncThemeButton() { const button=document.getElementById('theme-toggle-button'),dark=document.body.classList.contains('dark-mode');if(!button)return;const icon=button.querySelector('.theme-icon'),label=document.getElementById('theme-label');if(icon)icon.textContent=dark?'☀':'☾';else button.textContent=dark?'☀':'☾';if(label)label.textContent=dark?'Light':'Dark';button.setAttribute('aria-label',`Switch to ${dark?'light':'dark'} mode`);button.title=`Switch to ${dark?'light':'dark'} mode`; }
-  function setDarkMode(enabled) { document.body.classList.toggle('dark-mode', enabled); localStorage.setItem(THEME_KEY, enabled ? 'dark' : 'light'); syncThemeButton(); renderCharts(); }
+  function setDarkMode(enabled) { document.body.classList.toggle('dark-mode', enabled); try { localStorage.setItem(THEME_KEY, enabled ? 'dark' : 'light'); } catch {} syncThemeButton(); renderCharts(); }
   syncThemeButton();
   document.addEventListener('click',event=>{
     if(event.target.closest('#theme-toggle-button')){setDarkMode(!document.body.classList.contains('dark-mode'));return;}
