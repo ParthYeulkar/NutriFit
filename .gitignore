@@ -1,9 +1,1 @@
 .DS_Store
-build/
-DerivedData/
-.build/
-.swiftpm/
-xcuserdata/
-*.xcuserstate
-*.ipa
-*.dSYM*
