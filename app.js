@@ -7,6 +7,7 @@
   let toastTimer;
   let motionActive = false, motionBaseline = null, lastStepAt = 0, stepArmed = true, stepPersistTimer = null;
   let supabaseClient = null, leaderboardUser = null, leaderboardProfile = null, remoteStepTimer = null;
+  let pythonApiConnected = false, pythonSaveTimer = null, localChangesDuringStartup = false;
   let darkModeSaved = false;
   try { darkModeSaved = localStorage.getItem(THEME_KEY) === 'dark'; } catch {}
   document.body.classList.toggle('dark-mode', darkModeSaved);
@@ -22,7 +23,47 @@
     try { const saved = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...structuredClone(defaults), ...saved, settings: { ...defaults.settings, ...(saved.settings || {}) }, foods: saved.foods || [], favorites: saved.favorites || [], workouts: saved.workouts || [], measurements: saved.measurements || [], water: saved.water || {}, steps: saved.steps || {} }; }
     catch { return structuredClone(defaults); }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
+  function save() { localStorage.setItem(KEY, JSON.stringify(data)); if(window.NUTRIFIT_PYTHON&&!pythonApiConnected)localChangesDuringStartup=true; render(); queuePythonSave(); }
+  function queuePythonSave() {
+    if(!pythonApiConnected)return;
+    clearTimeout(pythonSaveTimer);
+    pythonSaveTimer=setTimeout(()=>{fetch('/api/state',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:document.hidden}).then(response=>{if(response.ok){refreshPythonSummary();if(document.getElementById('page-leaderboard').classList.contains('active'))refreshLeaderboard();}}).catch(()=>{});},400);
+  }
+  async function refreshPythonSummary() {
+    if(!pythonApiConnected)return;
+    try {
+      const response=await fetch(`/api/summary?date=${encodeURIComponent(localDay())}`,{credentials:'same-origin'});
+      if(!response.ok)return;
+      const summary=await response.json();
+      document.getElementById('calories-total').textContent=Math.round(summary.calories).toLocaleString();
+      document.getElementById('protein-total').textContent=Math.round(summary.protein).toLocaleString();
+      document.getElementById('water-total').textContent=summary.water.toLocaleString();
+      document.getElementById('steps-total').textContent=summary.steps.toLocaleString();
+      document.getElementById('calories-remaining').textContent=`${Math.max(0,Number(data.settings.calories)-Math.round(summary.calories)).toLocaleString()} kcal remaining`;
+    } catch {}
+  }
+  async function initializePythonBackend() {
+    try {
+      if(window.NUTRIFIT_PYTHON!==true)return false;
+      const health=await fetch('/api/health',{headers:{Accept:'application/json'},credentials:'same-origin'});
+      if(!health.ok||(await health.json()).backend!=='python')return false;
+      const response=await fetch('/api/state',{headers:{Accept:'application/json'},credentials:'same-origin'});
+      if(!response.ok)return false;
+      const result=await response.json();if(result.backend!=='python')return false;
+      pythonApiConnected=true;
+      document.getElementById('storage-note').textContent='Saved privately in the Python app’s SQLite database for this browser.';
+      document.getElementById('profile-data-note').textContent='This browser uses an anonymous session. The Python app saves its data in SQLite; it does not collect an email or password.';
+      if(result.state&&typeof result.state==='object'&&!localChangesDuringStartup){
+        const saved=result.state;
+        data={...structuredClone(defaults),...saved,settings:{...defaults.settings,...(saved.settings||{})},foods:Array.isArray(saved.foods)?saved.foods:[],favorites:Array.isArray(saved.favorites)?saved.favorites:[],workouts:Array.isArray(saved.workouts)?saved.workouts:[],measurements:Array.isArray(saved.measurements)?saved.measurements:[],water:saved.water||{},steps:saved.steps||{}};
+        localStorage.setItem(KEY,JSON.stringify(data));render();await refreshPythonSummary();
+      } else {
+        await fetch('/api/state',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        await refreshPythonSummary();
+      }
+      return true;
+    } catch { return false; }
+  }
   function localDay(date = new Date()) { const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; }
   function dayOffset(n) { const d=new Date(); d.setDate(d.getDate()+n); return localDay(d); }
   function prettyDate(iso, options={weekday:'short',month:'short',day:'numeric'}) { return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined,options); }
@@ -36,12 +77,12 @@
   function newId() { return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `nf-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
   function currentSteps() { return Number(data.steps[localDay()]||0); }
   function updateStepView() { const goal=Number(data.settings.steps)||0; document.getElementById('steps-total').textContent=currentSteps().toLocaleString(); document.getElementById('step-goal').textContent=goal?goal.toLocaleString():'optional'; progressBar('step-progress',currentSteps(),goal); document.getElementById('step-start').disabled=motionActive; document.getElementById('step-stop').disabled=!motionActive; }
-  function persistStepData() { clearTimeout(stepPersistTimer); stepPersistTimer=null; localStorage.setItem(KEY,JSON.stringify(data)); scheduleRemoteStepSync(); }
+  function persistStepData() { clearTimeout(stepPersistTimer); stepPersistTimer=null; localStorage.setItem(KEY,JSON.stringify(data)); if(window.NUTRIFIT_PYTHON&&!pythonApiConnected)localChangesDuringStartup=true; queuePythonSave(); scheduleRemoteStepSync(); }
   function scheduleStepSave() { clearTimeout(stepPersistTimer); stepPersistTimer=setTimeout(persistStepData,1500); }
   function recordSteps(amount) { if(!Number.isFinite(amount)||amount<=0)return; const next=currentSteps()+Math.floor(amount); if(next>100000){notify('Daily step total reached the 100,000 demo limit');return;} data.steps[localDay()]=next; updateStepView(); scheduleStepSave(); }
   function motionStep(event) { const clean=event.acceleration, raw=event.accelerationIncludingGravity, vector=clean&&[clean.x,clean.y,clean.z].every(Number.isFinite)?clean:raw; if(!vector||![vector.x,vector.y,vector.z].every(Number.isFinite))return; const magnitude=Math.hypot(vector.x,vector.y,vector.z), threshold=vector===clean?.75:1.15; if(motionBaseline===null)motionBaseline=magnitude; motionBaseline+=.08*(magnitude-motionBaseline); const movement=Math.abs(magnitude-motionBaseline),now=Date.now(); if(movement>threshold&&stepArmed&&now-lastStepAt>300){recordSteps(1);lastStepAt=now;stepArmed=false;}else if(movement<.35&&now-lastStepAt>180)stepArmed=true; }
   async function startStepSensor() { if(!window.isSecureContext){notify('Sensor access needs a secure website. Try GitHub Pages over HTTPS.');return;} if(!('DeviceMotionEvent' in window)){document.getElementById('step-status').textContent='This browser has no motion sensor access. Add steps manually.';notify('Motion sensing is unavailable here');return;} try{if(typeof DeviceMotionEvent.requestPermission==='function'){const permission=await DeviceMotionEvent.requestPermission();if(permission!=='granted'){document.getElementById('step-status').textContent='Motion permission was not granted. You can still add steps manually.';return;}}motionBaseline=null;stepArmed=true;motionActive=true;window.addEventListener('devicemotion',motionStep,{passive:true});document.getElementById('step-status').textContent='Sensor is on. Keep this page open in the foreground while walking.';updateStepView();notify('Step counter started');}catch{document.getElementById('step-status').textContent='Could not access the motion sensor. You can still add steps manually.';notify('Could not start the step sensor');} }
-  function stopStepSensor(showMessage=true) { if(motionActive)window.removeEventListener('devicemotion',motionStep);motionActive=false;persistStepData();updateStepView();if(showMessage)document.getElementById('step-status').textContent='Sensor stopped. Today’s total is saved on this device.'; }
+  function stopStepSensor(showMessage=true) { if(motionActive)window.removeEventListener('devicemotion',motionStep);motionActive=false;persistStepData();updateStepView();if(showMessage)document.getElementById('step-status').textContent=pythonApiConnected?'Sensor stopped. Today’s total is saved in the Python app.':'Sensor stopped. Today’s total is saved on this device.'; }
   function leaderboardConfigured() {
     const config=window.NUTRIFIT_SUPABASE||{};
     return Boolean(config.url&&config.publishableKey);
@@ -65,6 +106,13 @@
     document.getElementById('leaderboard-connection').hidden=true;document.getElementById('leaderboard-board').hidden=true;document.getElementById('leaderboard-onboarding').hidden=false;document.getElementById('leaderboard-refresh').hidden=true;document.getElementById('leaderboard-week-label').textContent=weekLabel();document.querySelector('#leaderboard-onboarding .panel-heading p').textContent=message;
   }
   async function initializeLeaderboard() {
+    if(window.NUTRIFIT_PYTHON===true&&!pythonApiConnected){document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='The Python server is not responding. Restart it, then reload NutriFit.';return;}
+    if(pythonApiConnected){
+      document.getElementById('leaderboard-connection').hidden=true;
+      try{const response=await fetch('/api/leaderboard/me',{credentials:'same-origin'});if(!response.ok)throw new Error();const profile=await response.json();if(profile.joined){leaderboardUser={id:'python-session'};leaderboardProfile={display_name:profile.display_name};await showLeaderboard();}else showLeaderboardOnboarding('Choose a nickname and opt in to join this shared weekly board.');}
+      catch{document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='Could not connect to the Python leaderboard. Refresh and try again.';}
+      return;
+    }
     if(!leaderboardConfigured()){document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='Shared scores are not connected yet. Follow the Supabase setup steps in the project README to enable this option.';return;}
     if(!window.supabase?.createClient){document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='The leaderboard service did not load. Check your internet connection and refresh the page.';return;}
     try {
@@ -75,19 +123,22 @@
     } catch { document.getElementById('leaderboard-connection').hidden=false;document.getElementById('leaderboard-connection-message').textContent='Could not connect to the leaderboard. Check its setup and try again.'; }
   }
   async function prepareLeaderboard() {
+    if(pythonApiConnected){if(leaderboardUser&&leaderboardProfile)await showLeaderboard();else await initializeLeaderboard();return;}
     if(!leaderboardConfigured()||!supabaseClient){await initializeLeaderboard();return;}
     if(leaderboardUser&&leaderboardProfile){await showLeaderboard();return;}
     showLeaderboardOnboarding();
   }
   async function joinLeaderboard(event) {
-    event.preventDefault();if(!supabaseClient){setLeaderboardMessage('The leaderboard service is not connected.',true);return;}
+    event.preventDefault();
     const form=event.currentTarget,nickname=String(new FormData(form).get('nickname')||'').trim();if(!form.elements.consent.checked)return;setLeaderboardJoinMessage('Joining…');
     try {
+      if(pythonApiConnected){const response=await fetch('/api/leaderboard/join',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({display_name:nickname,consent:true})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not join the leaderboard.');leaderboardUser={id:'python-session'};leaderboardProfile={display_name:result.display_name};await showLeaderboard();notify('You joined the weekly leaderboard');return;}
+      if(!supabaseClient){setLeaderboardJoinMessage('The leaderboard service is not connected.',true);return;}
       if(!leaderboardUser){const {data,error}=await supabaseClient.auth.signInAnonymously();if(error)throw error;leaderboardUser=data.user;}
       const {error}=await supabaseClient.from('leaderboard_profiles').insert({user_id:leaderboardUser.id,display_name:nickname});
       if(error?.code==='23505')throw new Error('That nickname is taken. Try another one.');if(error)throw error;
       leaderboardProfile={display_name:nickname};await syncWeeklySteps();await showLeaderboard();notify('You joined the weekly leaderboard');
-    } catch(error) { setLeaderboardJoinMessage(error.message==='That nickname is taken. Try another one.'?error.message:'Could not join. Check the nickname and leaderboard setup.',true); }
+    } catch(error) { setLeaderboardJoinMessage(error.message?.includes('nickname')?error.message:'Could not join. Check the nickname and leaderboard setup.',true); }
   }
   async function syncWeeklySteps() {
     if(!supabaseClient||!leaderboardUser||!leaderboardProfile)return;
@@ -96,19 +147,27 @@
     if(!rows.length)return;const {error}=await supabaseClient.from('step_entries').upsert(rows,{onConflict:'user_id,step_date'});if(error)throw error;
   }
   function scheduleRemoteStepSync() {
+    if(pythonApiConnected)return;
     if(!leaderboardUser||!leaderboardProfile)return;clearTimeout(remoteStepTimer);remoteStepTimer=setTimeout(()=>{syncWeeklySteps().then(()=>{if(document.getElementById('page-leaderboard').classList.contains('active'))refreshLeaderboard();}).catch(()=>setLeaderboardMessage('Your steps are saved here, but could not sync yet.',true));},5000);
   }
   async function showLeaderboard() {
     document.getElementById('leaderboard-connection').hidden=true;document.getElementById('leaderboard-onboarding').hidden=true;document.getElementById('leaderboard-board').hidden=false;document.getElementById('leaderboard-refresh').hidden=false;document.getElementById('leaderboard-week-label').textContent=weekLabel();document.getElementById('leaderboard-current-user').textContent=`Joined as ${leaderboardProfile.display_name}`;await refreshLeaderboard();
   }
   async function refreshLeaderboard() {
+    if(pythonApiConnected){
+      if(!leaderboardUser){showLeaderboardOnboarding();return;}
+      setLeaderboardMessage('Loading this week’s scores…');document.getElementById('leaderboard-list').innerHTML='';
+      try{const response=await fetch(`/api/leaderboard?week_start=${encodeURIComponent(weekStartLocal())}`,{credentials:'same-origin'});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not load scores');const rows=result.rows||[];if(!rows.length){setLeaderboardMessage('No step scores yet this week. Your steps will appear after you log some.');return;}document.getElementById('leaderboard-list').innerHTML=rows.map(row=>`<li class="leaderboard-row ${row.is_you?'is-you':''}"><span class="leaderboard-rank">${row.place}</span><span class="leaderboard-name">${esc(row.display_name)}${row.is_you?' <em>You</em>':''}</span><strong>${Number(row.step_total).toLocaleString()} <small>steps</small></strong></li>`).join('');setLeaderboardMessage('Scores update as members sync their step logs.');}
+      catch{setLeaderboardMessage('Could not load the Python leaderboard. Try refresh.',true);}
+      return;
+    }
     if(!supabaseClient||!leaderboardUser){showLeaderboardOnboarding();return;}setLeaderboardMessage('Loading this week’s scores…');document.getElementById('leaderboard-list').innerHTML='';
     try { const {data:rows,error}=await supabaseClient.rpc('get_weekly_leaderboard',{week_start:weekStartLocal()});if(error)throw error;const list=document.getElementById('leaderboard-list');if(!rows?.length){setLeaderboardMessage('No step scores yet this week. Your steps will appear after you log some.');return;}list.innerHTML=rows.map(row=>`<li class="leaderboard-row ${row.is_you?'is-you':''}"><span class="leaderboard-rank">${row.place}</span><span class="leaderboard-name">${esc(row.display_name)}${row.is_you?' <em>You</em>':''}</span><strong>${Number(row.step_total).toLocaleString()} <small>steps</small></strong></li>`).join('');setLeaderboardMessage('Scores update as members sync their step logs.'); }
     catch { setLeaderboardMessage('Could not load scores. Try refresh or check the database setup.',true); }
   }
   async function leaveLeaderboard() {
-    if(!leaderboardUser||!supabaseClient||!confirm('Leave the leaderboard? Your nickname and synced step scores will be removed.'))return;
-    try { if(motionActive){window.removeEventListener('devicemotion',motionStep);motionActive=false;updateStepView();}clearTimeout(stepPersistTimer);stepPersistTimer=null;localStorage.setItem(KEY,JSON.stringify(data));clearTimeout(remoteStepTimer);remoteStepTimer=null;const {error:stepsError}=await supabaseClient.from('step_entries').delete().eq('user_id',leaderboardUser.id);if(stepsError)throw stepsError;const {error:profileError}=await supabaseClient.from('leaderboard_profiles').delete().eq('user_id',leaderboardUser.id);if(profileError)throw profileError;leaderboardProfile=null;const {error:signOutError}=await supabaseClient.auth.signOut();if(signOutError)throw signOutError;leaderboardUser=null;showLeaderboardOnboarding('You left the board. Your local NutriFit step history is unchanged.');notify('You left the leaderboard'); }
+    if(!leaderboardUser||(!pythonApiConnected&&!supabaseClient)||!confirm('Leave the leaderboard? Your nickname and synced step scores will be removed.'))return;
+    try { if(motionActive){window.removeEventListener('devicemotion',motionStep);motionActive=false;updateStepView();}clearTimeout(stepPersistTimer);stepPersistTimer=null;localStorage.setItem(KEY,JSON.stringify(data));clearTimeout(pythonSaveTimer);clearTimeout(remoteStepTimer);remoteStepTimer=null;if(pythonApiConnected){const response=await fetch('/api/leaderboard/me',{method:'DELETE',credentials:'same-origin'});if(!response.ok)throw new Error();}else{const {error:stepsError}=await supabaseClient.from('step_entries').delete().eq('user_id',leaderboardUser.id);if(stepsError)throw stepsError;const {error:profileError}=await supabaseClient.from('leaderboard_profiles').delete().eq('user_id',leaderboardUser.id);if(profileError)throw profileError;const {error:signOutError}=await supabaseClient.auth.signOut();if(signOutError)throw signOutError;}leaderboardProfile=null;leaderboardUser=null;showLeaderboardOnboarding('You left the board. Your local NutriFit step history is unchanged.');notify('You left the leaderboard'); }
     catch { setLeaderboardMessage('Could not leave the leaderboard. Try again.',true); }
   }
   function notify(message) { const el=document.getElementById('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500); }
@@ -182,12 +241,12 @@
   document.getElementById('measurement-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);data.measurements.push({id:newId(),date:localDay(),weight:Number(f.get('weight')),waist:Number(f.get('waist'))||null,note:String(f.get('note')||'').slice(0,100)});save();e.currentTarget.reset();notify('Measurement saved');});
   [['calorie-goal-form','calories','calories'],['protein-goal-form','protein','protein'],['water-goal-form','glasses','water'],['step-goal-form','steps','steps']].forEach(([id,field,key])=>document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const value=Number(new FormData(e.currentTarget).get(field));if(value>0){data.settings[key]=value;save();notify('Goal updated');}}));
   const profileDialog=document.getElementById('profile-dialog');document.getElementById('save-profile').addEventListener('click',e=>{e.preventDefault();data.settings.name=document.getElementById('profile-name').value.trim();profileDialog.close();save();notify('Profile saved');});
-  async function searchFood(){const query=document.getElementById('food-search').value.trim(), status=document.getElementById('search-status'), results=document.getElementById('search-results');if(!query){status.textContent='Type a food name to search.';return;}status.textContent='Searching Open Food Facts…';results.innerHTML='';try{const response=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=8`);if(!response.ok)throw Error('Food search is unavailable right now.');const json=await response.json();const products=(json.products||[]).filter(p=>p.product_name&&p.nutriments);if(!products.length){status.textContent='No foods found. Try another search or add nutrition values manually.';return;}status.textContent='Nutrition shown per 100 g where available. Check product labels for accuracy.';results.innerHTML=products.map(p=>{const n=p.nutriments, item={name:p.product_name,calories:Math.round(n['energy-kcal_100g']||((n['energy-kj_100g']||0)/4.184)),protein:Number(n.proteins_100g)||0,carbs:Number(n.carbohydrates_100g)||0,fat:Number(n.fat_100g)||0};return `<div class="search-result"><div><strong>${esc(item.name)}</strong><small>${item.calories} kcal · P ${item.protein} g · C ${item.carbs} g · F ${item.fat} g per 100 g</small></div><button data-add-result="${encodeURIComponent(JSON.stringify(item))}">Add to diary</button><button type="button" class="search-favorite" data-save-favorite="${encodeURIComponent(JSON.stringify(item))}" aria-label="Save ${esc(item.name)} to favorites">☆</button></div>`;}).join('');}catch(err){status.textContent='Could not reach Open Food Facts. You can still add food manually.';}}
+  async function searchFood(){const query=document.getElementById('food-search').value.trim(), status=document.getElementById('search-status'), results=document.getElementById('search-results');if(!query){status.textContent='Type a food name to search.';return;}status.textContent='Searching Open Food Facts…';results.innerHTML='';try{const url=pythonApiConnected?`/api/foods/search?q=${encodeURIComponent(query)}`:`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=8`;const response=await fetch(url);if(!response.ok)throw Error('Food search is unavailable right now.');const json=await response.json();const products=(json.products||[]).filter(p=>p.product_name&&p.nutriments);if(!products.length){status.textContent='No foods found. Try another search or add nutrition values manually.';return;}status.textContent='Nutrition shown per 100 g where available. Check product labels for accuracy.';results.innerHTML=products.map(p=>{const n=p.nutriments, item={name:p.product_name,calories:Math.round(n['energy-kcal_100g']||((n['energy-kj_100g']||0)/4.184)),protein:Number(n.proteins_100g)||0,carbs:Number(n.carbohydrates_100g)||0,fat:Number(n.fat_100g)||0};return `<div class="search-result"><div><strong>${esc(item.name)}</strong><small>${item.calories} kcal · P ${item.protein} g · C ${item.carbs} g · F ${item.fat} g per 100 g</small></div><button data-add-result="${encodeURIComponent(JSON.stringify(item))}">Add to diary</button><button type="button" class="search-favorite" data-save-favorite="${encodeURIComponent(JSON.stringify(item))}" aria-label="Save ${esc(item.name)} to favorites">☆</button></div>`;}).join('');}catch(err){status.textContent='Could not reach Open Food Facts. You can still add food manually.';}}
   document.getElementById('search-food-button').addEventListener('click',searchFood);document.getElementById('food-search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchFood();}});
   document.getElementById('export-data').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nutrifit-data-${localDay()}.json`;a.click();URL.revokeObjectURL(url);});
   document.getElementById('import-data').addEventListener('click',()=>document.getElementById('import-file').click());
   document.getElementById('import-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||!Array.isArray(imported.foods)||!Array.isArray(imported.workouts)||!Array.isArray(imported.measurements)||typeof imported.water!=='object')throw new Error('invalid backup');if(!confirm('Restore this backup? It will replace the data currently saved in this browser.'))return;data={...structuredClone(defaults),...imported,settings:{...defaults.settings,...(imported.settings||{})},favorites:Array.isArray(imported.favorites)?imported.favorites:[],foods:imported.foods,workouts:imported.workouts,measurements:imported.measurements,water:imported.water||{}};save();notify('Backup restored');}catch{notify('That backup file could not be read');}finally{e.target.value='';}});
   document.getElementById('reset-data').addEventListener('click',()=>{if(confirm('Clear all NutriFit data saved in this browser? This cannot be undone.')){stopStepSensor(false);data=structuredClone(defaults);save();notify('All local data cleared');}});
   window.addEventListener('hashchange',()=>{const page=location.hash.replace('#','');if(['dashboard','food','workouts','progress','goals'].includes(page))go(page);});
-  render(); void initializeLeaderboard(); if(location.hash)go(location.hash.slice(1));
+  render(); void (async()=>{await initializePythonBackend();await initializeLeaderboard();if(location.hash)go(location.hash.slice(1));})();
 })();

@@ -1,6 +1,6 @@
 # NutriFit
 
-A beginner-friendly nutrition and fitness tracker that runs as a website on GitHub Pages.
+A nutrition and fitness tracker with a Python Flask backend, SQLite storage, and the existing responsive web interface.
 
 ## Features
 
@@ -13,10 +13,34 @@ A beginner-friendly nutrition and fitness tracker that runs as a website on GitH
 - Responsive layout for phones, tablets, and computers
 - Weekly activity summary plus downloadable and restorable JSON backups
 - Optional shared weekly step leaderboard with anonymous nicknames
+- Flask API for private saved data, nutrition summaries, food search, and the shared leaderboard
 
-## Run the website
+## Run the Python version
 
-Open `index.html` in a modern browser. For food search and charts, use an internet connection. Open Food Facts provides food information, and Plotly renders the charts.
+Install Python 3, open a terminal in this folder, then run:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
+```
+
+Open `http://127.0.0.1:5000`. Flask serves the NutriFit interface and its Python API. SQLite saves each browser's private tracker data in `instance/nutrifit.sqlite3`. When the Python app is hosted on one shared server, the weekly leaderboard uses that server's SQLite database and needs no Supabase setup. Open Food Facts and Plotly still need an internet connection.
+
+The Python app gives each browser an anonymous private session, with no email or password. Its signed session cookie is stored for up to a year. Clearing browser data loses access to that browser's saved profile and leaderboard nickname. For a hosted deployment, set a private `NUTRIFIT_SECRET_KEY` environment variable and use storage that persists across restarts.
+
+## What the Python code handles
+
+`app.py` is the Flask server. It creates the SQLite tables, saves each browser's food and activity data, calculates daily totals, searches Open Food Facts, and serves the opt-in weekly leaderboard. The page still uses HTML, CSS, and a little JavaScript for the buttons, charts, and phone motion sensor; those run in the browser while Python handles the app's data and server logic.
+
+- `GET` and `PUT /api/state` load and save the current browser's data.
+- `GET /api/summary?date=YYYY-MM-DD` calculates that day's calories, macros, water, steps, and workout minutes in Python.
+- `GET /api/foods/search?q=...` searches Open Food Facts through the Python server.
+- `GET /api/leaderboard/me`, `POST /api/leaderboard/join`, `GET /api/leaderboard?week_start=...`, and `DELETE /api/leaderboard/me` manage consent, nicknames, and weekly step rankings in SQLite.
+
+## Static GitHub Pages version
+
+The current GitHub Pages URL still serves `index.html` as a static site; GitHub Pages does not run Python. Open it directly for the browser-only version. It stores tracker data in that browser and the shared leaderboard remains optional through the Supabase setup below. Use `python app.py` to run the Python-backed version for your course project.
 
 ## Publish with GitHub Pages
 
@@ -27,7 +51,7 @@ Open `index.html` in a modern browser. For food search and charts, use an intern
 
 No paid domain or Python server is needed for this static website.
 
-## Optional shared leaderboard setup
+## Optional leaderboard setup for GitHub Pages
 
 The leaderboard needs a shared database so visitors can see the same scores. It is off until you configure it. Supabase's free plan can provide the database; a free project may pause after a period of inactivity.
 
@@ -42,7 +66,7 @@ Joining is optional and requires consent. NutriFit creates an anonymous account 
 
 ## Data and limitations
 
-This demo stores food, workout, measurement, water, and other tracker entries in browser storage on the current device. They do not sync to the leaderboard or appear on other devices. Use **Download my data** to save a backup.
+On the GitHub Pages version, food, workout, measurement, water, and other tracker entries stay in browser storage on the current device. The Python version saves these entries in SQLite on the server and keeps each browser's data private. Use **Download my data** to save a backup.
 
 Open Food Facts values are crowdsourced estimates, usually shown per 100 g. Check package information where accuracy matters. This student project is for habit tracking and is not medical advice.
 
